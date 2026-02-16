@@ -1,0 +1,10 @@
+- name: Server Automation Setup
+  hosts: web
+  become: true
+
+  roles:
+    - common
+    - docker
+    - firewall
+    - nginx
+    - postgresql

@@ -1,0 +1,13 @@
+- name: Update apt cache (Debian)
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Upgrade installed packages (Debian)
+  apt:
+    upgrade: yes
+    autoremove: yes
+    autoclean: yes
+    update_cache: yes
+  when: ansible_facts['os_family'] == 'Debian'
