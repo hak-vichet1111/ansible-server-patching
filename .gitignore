@@ -1,0 +1,4 @@
+.env
+.ansible/
+.DS_Store
+__pycache__/
