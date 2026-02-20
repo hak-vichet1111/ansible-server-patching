@@ -1,0 +1,130 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Upgrade system packages
+  apt:
+    upgrade: dist
+
+- name: Install essential packages
+  apt:
+    name:
+      - sudo
+      - curl
+      - vim
+      - ufw
+      - fail2ban
+      - unattended-upgrades
+      - apt-listchanges
+      - chrony
+      # - auditd
+    state: present
+
+# -------------------------
+# Create secure admin user
+# -------------------------
+
+- name: Create devops user
+  user:
+    name: devops 
+    groups: sudo
+    shell: /bin/bash
+    create_home: yes
+
+- name: Set authorized SSH key
+  authorized_key:
+    user: devops
+    key: "{{ lookup('file', ssh_public_key_path) }}"
+
+# -------------------------
+# SSH Hardening
+# -------------------------
+
+- name: Disable root SSH login
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PermitRootLogin'
+    line: 'PermitRootLogin no'
+  notify: Restart SSH
+
+- name: Disable password authentication
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+  notify: Restart SSH
+
+- name: Change SSH port (optional)
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?Port'
+    line: 'Port 2222'
+  notify: Restart SSH
+
+# -------------------------
+# Firewall
+# -------------------------
+
+- name: Allow SSH custom port
+  ufw:
+    rule: allow
+    port: 2222
+    proto: tcp
+
+- name: Allow HTTP
+  ufw:
+    rule: allow
+    port: 80
+
+- name: Allow HTTPS
+  ufw:
+    rule: allow
+    port: 443
+
+- name: Enable UFW
+  ufw:
+    state: enabled
+    policy: deny
+
+# -------------------------
+# Fail2ban
+# -------------------------
+
+- name: Ensure Fail2ban is started
+  service:
+    name: fail2ban
+    state: started
+    enabled: yes
+
+# -------------------------
+# Automatic security updates
+# -------------------------
+
+- name: Enable unattended upgrades
+  copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+# -------------------------
+# Time sync
+# -------------------------
+
+- name: Enable chrony
+  service:
+    name: chrony
+    state: started
+    enabled: yes
+
+# -------------------------
+# Audit system
+# -------------------------
+
+#- name: Enable auditd
+#  service:
+#    name: auditd
+#    state: started
+#    enabled: yes

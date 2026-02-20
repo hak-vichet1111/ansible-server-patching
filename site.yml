@@ -1,0 +1,6 @@
+- name: Harden Debian Server
+  hosts: debian
+  become: true
+
+  roles:
+    - setup
